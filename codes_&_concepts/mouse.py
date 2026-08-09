@@ -70,9 +70,10 @@ detector = HandLandmarker.create_from_options(options)
 cap = cv2.VideoCapture(0) 
 
 timestamp = 0
-#---------------------------------------------------------------------------
+#-------------------------Screen Dimensions----------------------------------
 screen_width, screen_height = pyautogui.size()
 
+#-------------------------State transition detection----------------------------------
 PINCH_THRESHOLD = 0.05
 
 is_pinching = False
@@ -80,7 +81,7 @@ is_pinching = False
 is_dragging = False
 
 previous_y = 0
-#---------------------------------------------------------------------------
+#-------------------------Distance Calculation----------------------------------
 def calculate_distance(point1, point2):
 
     dx = point2.x - point1.x
@@ -110,6 +111,7 @@ HAND_CONNECTIONS = [
 while True:
 
     success, frame = cap.read()
+    frame = cv2.flip(frame, 1)
 
     if not success:
         continue
@@ -158,8 +160,126 @@ while True:
                     (end_x, end_y),
                     (255,0,0),
                     2
-                )    
-    
+                )
+                
+         
+#--------------------------Extract Important Landmarks-------------
+            thumb_tip = hand[4]
+            index_tip = hand[8]
+            middle_tip = hand[12]
+            ring_tip = hand[16]
+            pinky_tip = hand[20]          
+#------------------------------------------------------------------
+            index_pip = hand[6]
+            middle_pip = hand[10]
+            ring_pip = hand[14]
+            pinky_pip = hand[18]
+            
+#--------------------------Finger State Detection------------------
+            index_open = index_tip.y < index_pip.y
+
+            middle_open = middle_tip.y < middle_pip.y
+
+            ring_open = ring_tip.y < ring_pip.y
+
+            pinky_open = pinky_tip.y < pinky_pip.y
+            
+            
+#--------------------------Finger Counter--------------------------           
+            finger_states = [
+            index_open,
+            middle_open,
+            ring_open,
+            pinky_open
+            ]
+
+            finger_count = sum(finger_states)
+
+#--------------------------cursor mapping------------------
+            screen_x = int(
+            index_tip.x * screen_width
+            )
+
+            screen_y = int(
+            index_tip.y * screen_height
+            )            
+            
+#--------------------------Distance Calculation between Thumb and Index and pinch detection and leftclick-----------------
+            distance = calculate_distance(
+            thumb_tip,
+            index_tip
+        )
+            if distance < PINCH_THRESHOLD:
+                
+                if not is_pinching:
+                    pyautogui.click()
+                    is_pinching = True
+
+            else:
+                is_pinching = False
+ 
+            
+#--------------------------guesture detection for index finger only-----------------
+            only_index_open = (
+            index_open
+            and
+            not middle_open
+            and
+            not ring_open
+            and
+            not pinky_open
+            )     
+#--------------------------Mouse Movement-----------------           
+            if only_index_open:
+                pyautogui.moveTo(screen_x, screen_y)
+                
+
+
+#--------------------------Drag Detection-----------------
+            drag_gesture = (
+            index_open
+            and
+            middle_open
+            and
+            not ring_open
+            and
+            not pinky_open
+            )
+#--------------------------Drag Detection and Mouse Dragging-----------------            
+            if drag_gesture:
+                if not is_dragging:
+                    pyautogui.mouseDown()
+                    is_dragging = True
+
+            else:
+                if is_dragging:
+                    pyautogui.mouseUp()
+                    is_dragging = False
+
+
+#--------------------------Scroll gesture Detection-----------------
+            scroll_gesture = (
+            index_open
+            and
+            middle_open
+            and
+            ring_open
+            and
+            not pinky_open
+            )
+            
+#--------------------------Scroll Detection and Mouse Scrolling-----------------            
+            current_y = screen_y
+
+            if scroll_gesture:
+                difference = current_y - previous_y
+                if difference > 15:
+                    pyautogui.scroll(-300)
+                elif difference < -15:
+                    pyautogui.scroll(300)
+            previous_y = current_y
+            
+            
 
     timestamp += 33
 

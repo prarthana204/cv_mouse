@@ -59,6 +59,9 @@ while True:
     
 #----------------------------reading frame from webcam-----------------
     success, frame = cap.read()
+    
+#----------------------------flipping the frame horizontally-----------------
+    frame = cv2.flip(frame, 1)
 
 #----------------------------checking if frame is read successfully-----------------
     if not success:
@@ -190,6 +193,7 @@ ring_pip = hand[14]
 
 pinky_pip = hand[18]
 
+#--------------------------Finger State Detection ------------------
 index_open = index_tip.y < index_pip.y
 
 middle_open = middle_tip.y < middle_pip.y
@@ -228,6 +232,14 @@ def calculate_distance(point1, point2):
     distance = math.sqrt(dx**2 + dy**2)
 
     return distance
+                 
+                 """or"""
+    def calculate_distance(point1, point2):
+
+    dx = point2.x - point1.x
+    dy = point2.y - point1.y
+
+    return math.hypot(dx, dy)             
 
 
 #----------------------------calculating the distance between thumb_tip and index_tip and to check pinch gesture-----------------
@@ -253,3 +265,6 @@ screen_width, screen_height = pyautogui.size()
 
 ScreenX  =  NormalizedX * ScreenWidth
 ScreenY  =  NormalizedY * ScreenHeight
+
+
+
